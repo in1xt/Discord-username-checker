@@ -1,195 +1,121 @@
+
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Discord 4-Char Checker</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TikTok Hunter Pro</title>
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;padding:22px;
-  background:#111318;color:#f4f4f5;
-  font-family:Arial,sans-serif;
-}
-main{
-  max-width:520px;margin:35px auto;
-  background:#1d2028;padding:22px;
-  border-radius:16px;
-}
-h2{text-align:center;color:#8ea5ff}
-button{
-  width:100%;padding:14px;margin-top:10px;
-  border:0;border-radius:9px;
-  background:#5865f2;color:white;
-  font-size:16px;font-weight:bold;
-}
-button.stop{background:#d64545}
-input{
-  width:100%;padding:12px;margin-top:8px;
-  border-radius:8px;border:1px solid #444;
-  background:#111318;color:white;
-}
-#status,#result,#log{
-  margin-top:14px;padding:12px;
-  background:#111318;border-radius:8px;
-  overflow-wrap:anywhere;
-}
-#log{height:230px;overflow:auto;direction:ltr;text-align:left}
-small{color:#aaa}
+body{background:#080b12;color:white;font-family:Arial;padding:18px}
+h1{text-align:center;color:#25f4ee}
+.panel{background:#151c28;padding:17px;border-radius:15px;margin:15px 0}
+select,button{padding:12px;border:0;border-radius:9px;margin:5px 0}
+select{background:#293344;color:white;width:100%}
+button{background:#25f4ee;color:#071014;font-weight:bold}
+.result{background:#263143;padding:12px;border-radius:10px;margin:10px 0}
+.name{font-size:18px;font-weight:bold}
+.actions{display:flex;gap:5px;flex-wrap:wrap}
+.actions button{flex:1}
+.status{color:#25f4ee;font-size:13px;margin:8px 0}
 </style>
 </head>
 <body>
-<main>
-<h2>Discord 4-Character Checker</h2>
-<p>فحص أسماء Discord المكوّنة من 4 خانات</p>
+<h1>TIKTOK HUNTER PRO</h1>
+<p style="text-align:center;color:#aaa">Username Generator & Checker</p>
 
-<label>الفاصل بين الطلبات بالثواني</label>
-<input id="delay" type="number" min="5" value="5">
+<div class="panel">
+<label>طول اليوزر</label>
+<select id="length">
+<option value="4">4 أحرف</option>
+<option value="5">5 أحرف</option>
+<option value="6" selected>6 أحرف</option>
+<option value="7">7 أحرف</option>
+</select>
+<label>العدد</label>
+<select id="count">
+<option>10</option><option>25</option>
+<option>50</option><option>100</option>
+</select>
+<button onclick="generate()">GENERATE</button>
+<div id="results"></div>
+</div>
 
-<button id="start">Start Checking</button>
-<button id="stop" class="stop">Stop</button>
-
-<div id="status">جاهز</div>
-<div id="result">لم يتم العثور على نتيجة بعد</div>
-<div id="log"></div>
-
-<small>الفحص يعتمد على استجابة واجهة Discord وقد لا يكون متاحًا من المتصفح.</small>
-</main>
+<div class="panel">
+<h3>⭐ المفضلة</h3>
+<div id="favorites"></div>
+</div>
 
 <script>
-const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
-const statusBox = document.getElementById("status");
-const resultBox = document.getElementById("result");
-const logBox = document.getElementById("log");
+let favorites=JSON.parse(localStorage.getItem("th_fav")||"[]");
+let statuses=JSON.parse(localStorage.getItem("th_status")||"{}");
 
-let running = false;
-let checked = new Set();
-
-function wait(ms){
-  return new Promise(resolve => setTimeout(resolve, ms));
+function generate(){
+const chars="abcdefghijklmnopqrstuvwxyz0123456789_";
+const len=+document.getElementById("length").value;
+const count=+document.getElementById("count").value;
+const used=new Set();
+while(used.size<count){
+let s="";
+for(let i=0;i<len;i++)
+s+=chars[Math.floor(Math.random()*chars.length)];
+used.add(s);
+}
+let box=document.getElementById("results");
+box.innerHTML="";
+used.forEach(name=>box.appendChild(makeCard(name)));
 }
 
-function randomName(){
-  let name = "";
-  for(let i = 0; i < 4; i++){
-    name += alphabet[Math.floor(Math.random()*alphabet.length)];
-  }
-  return name;
+function makeCard(name){
+let card=document.createElement("div");
+card.className="result";
+let title=document.createElement("div");
+title.className="name";
+title.textContent="@"+name;
+let status=document.createElement("div");
+status.className="status";
+status.textContent="الحالة: "+(statuses[name]||"لم يتم التحقق");
+let actions=document.createElement("div");
+actions.className="actions";
+
+function button(label,fn){
+let b=document.createElement("button");
+b.textContent=label;b.onclick=fn;actions.appendChild(b);
+}
+button("CHECK",()=>{
+window.open("https://www.tiktok.com/@"+encodeURIComponent(name),"_blank");
+});
+button("نسخ",()=>navigator.clipboard.writeText(name));
+button("⭐",()=>{
+if(!favorites.includes(name))favorites.push(name);
+save();showFavorites();
+});
+button("متاح",()=>setStatus(name,"متاح"));
+button("غير متاح",()=>setStatus(name,"غير متاح"));
+card.append(title,status,actions);
+return card;
 }
 
-function log(message){
-  logBox.textContent += message + "\n";
-  logBox.scrollTop = logBox.scrollHeight;
+function setStatus(name,value){
+statuses[name]=value;
+save();
+renderCards();
 }
-
-async function checkName(username){
-  const response = await fetch(
-    "https://discord.com/api/v9/unique-username/username-attempt-unauthed",
-    {
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({username})
-    }
-  );
-
-  const data = await response.json().catch(() => ({}));
-
-  if(response.status === 429){
-    const raw = data.retry_after ??
-      response.headers.get("Retry-After");
-
-    let seconds = Number(raw);
-    if(!Number.isFinite(seconds) || seconds <= 0){
-      seconds = null;
-    }
-
-    return {rateLimited:true,retryAfter:seconds};
-  }
-
-  if(!response.ok){
-    throw new Error("HTTP " + response.status);
-  }
-
-  return data;
+function save(){
+localStorage.setItem("th_fav",JSON.stringify(favorites));
+localStorage.setItem("th_status",JSON.stringify(statuses));
 }
-
-async function run(){
-  if(running) return;
-
-  running = true;
-  checked.clear();
-  logBox.textContent = "";
-  resultBox.textContent = "جاري البحث...";
-
-  while(running){
-    let username = randomName();
-
-    if(checked.has(username)) continue;
-    checked.add(username);
-
-    statusBox.textContent =
-      "فحص: " + username + " | العدد: " + checked.size;
-
-    try{
-      const data = await checkName(username);
-
-      if(data.rateLimited){
-        if(data.retryAfter === null){
-          statusBox.textContent =
-            "وصلنا حد الطلبات، والمهلة غير معروفة. توقف الفحص.";
-          running = false;
-          break;
-        }
-
-        const seconds = Math.ceil(data.retryAfter);
-        for(let remaining = seconds; remaining > 0 && running; remaining--){
-          statusBox.textContent =
-            "انتظار Discord: " + remaining + " ثانية";
-          await wait(1000);
-        }
-        continue;
-      }
-
-      if(data.taken === false){
-        resultBox.textContent =
-          "نتيجة غير محجوزة حسب رد الخدمة: " + username;
-        log("AVAILABLE? " + username);
-        statusBox.textContent = "توقّف عند النتيجة.";
-        running = false;
-        break;
-      }
-
-      if(data.taken === true){
-        log("TAKEN: " + username);
-      }else{
-        log("UNKNOWN: " + username);
-      }
-
-    }catch(error){
-      statusBox.textContent =
-        "تعذر الفحص: " + error.message;
-      running = false;
-      break;
-    }
-
-    const delay = Math.max(
-      5,
-      Number(document.getElementById("delay").value) || 5
-    );
-    await wait(delay * 1000);
-  }
-
-  if(!running && statusBox.textContent === "جاهز"){
-    statusBox.textContent = "توقف الفحص.";
-  }
+function renderCards(){
+document.querySelectorAll("#results .result").forEach(card=>{
+let name=card.querySelector(".name").textContent.slice(1);
+card.replaceWith(makeCard(name));
+});
 }
-
-document.getElementById("start").onclick = run;
-
-document.getElementById("stop").onclick = () => {
-  running = false;
-  statusBox.textContent = "تم إيقاف الفحص.";
-};
+function showFavorites(){
+let box=document.getElementById("favorites");
+box.innerHTML="";
+favorites.forEach(name=>box.appendChild(makeCard(name)));
+}
+showFavorites();
 </script>
 </body>
 </html>
